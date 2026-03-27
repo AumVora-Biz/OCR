@@ -1,0 +1,36 @@
+{
+  "name": "competitor-intelligence-scanner",
+  "version": "1.0.0",
+  "description": "AI-powered competitor product intelligence scanner for D2C Fitness & Nutrition brands. Uses Gemini 2.5 Flash Vision AI to read product labels and extract competitive intelligence.",
+  "main": "src/scanner.js",
+  "scripts": {
+    "scan": "node src/scanner.js",
+    "scan:once": "node src/scanner.js --once",
+    "onboard": "node src/onboard.js",
+    "onboard:browser": "node src/onboard-browser.js",
+    "onboard:browser:all": "node src/onboard-browser.js --all",
+    "digest": "node src/digest.js",
+    "mcp": "node src/mcp-server.js",
+    "dashboard": "node src/dashboard.js",
+    "seed": "node src/seed-dummy.js",
+    "test": "node --test tests/diff.test.js tests/vision.test.js"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.0",
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "@supabase/supabase-js": "^2.49.0",
+    "dotenv": "^16.4.0",
+    "express": "^5.2.1",
+    "node-cron": "^3.0.3",
+    "nodemailer": "^6.9.0",
+    "puppeteer": "^24.40.0"
+  },
+  "keywords": [
+    "competitive-intelligence",
+    "vision-ai",
+    "d2c",
+    "supplement",
+    "price-monitoring"
+  ],
+  "license": "MIT"
+}

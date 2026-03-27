@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Intelligence Sentinel | Live Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "surface": "#131318",
+        "surface-container": "#1f1f25",
+        "surface-container-high": "#2a292f",
+        "surface-container-highest": "#35343a",
+        "surface-container-low": "#1b1b20",
+        "surface-container-lowest": "#0e0e13",
+        "on-surface": "#e4e1e9",
+        "on-surface-variant": "#bcc9cd",
+        "primary": "#4cd7f6",
+        "primary-container": "#06b6d4",
+        "on-primary": "#003640",
+        "outline-variant": "#3d494c",
+        "error": "#ffb4ab",
+        "background": "#0a0a0f",
+      },
+      fontFamily: {
+        headline: ["Inter"],
+        body: ["Inter"],
+        mono: ["JetBrains Mono", "monospace"],
+      },
+      borderRadius: { DEFAULT: "0.5rem", lg: "0.75rem", xl: "1rem" },
+    },
+  },
+}
+</script>
+<style>
+body { font-family: 'Inter', sans-serif; }
+.material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400; vertical-align: middle; }
+.custom-scrollbar::-webkit-scrollbar { width: 4px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #3d494c; border-radius: 10px; }
+.glass-card {
+  background: linear-gradient(135deg, rgba(31,31,37,0.6) 0%, rgba(19,19,24,0.7) 100%);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.05);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.glass-card:hover {
+  border-color: rgba(76,215,246,0.2);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.numeric-data { font-family: 'JetBrains Mono', monospace; }
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+.fade-in { animation: fadeIn 0.5s ease-out; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+</style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex flex-col">
+
+<!-- Header -->
+<header class="w-full sticky top-0 z-50 bg-[#0a0a0f]/90 backdrop-blur-xl border-b border-white/5">
+<div class="flex justify-between items-center w-full px-8 py-4 max-w-[1920px] mx-auto">
+  <div class="flex flex-col">
+    <h1 class="text-xl font-black tracking-tighter text-on-surface uppercase leading-none">THE INTELLIGENCE SENTINEL</h1>
+    <p class="text-[11px] text-primary/70 font-bold uppercase tracking-[0.2em] mt-1">Live Competitive Intelligence</p>
+  </div>
+  <div class="flex items-center gap-6">
+    <span class="text-[11px] uppercase tracking-widest text-primary font-black flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-green-500 pulse-dot"></span>
+      Connected to Supabase
+    </span>
+    <span class="text-xs text-on-surface-variant font-mono" id="clock">--:--:--</span>
+    <button onclick="loadDashboard()" class="bg-primary hover:brightness-110 text-on-primary px-4 py-2 rounded-lg flex items-center gap-2 font-bold text-xs uppercase tracking-widest transition-all">
+      <span class="material-symbols-outlined text-sm">refresh</span> Refresh
+    </button>
+  </div>
+</div>
+</header>
+
+<div class="flex flex-1">
+<!-- Sidebar -->
+<aside class="hidden lg:flex flex-col w-64 bg-[#0a0a0f] py-8 border-r border-white/5">
+  <div class="px-6 mb-8 flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center border border-white/10">
+      <span class="material-symbols-outlined text-primary text-xl">dashboard</span>
+    </div>
+    <div>
+      <h2 class="text-sm font-black text-on-surface tracking-wide">SENTINEL</h2>
+      <div class="flex items-center gap-1.5 mt-0.5">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-500 pulse-dot"></span>
+        <p class="text-[10px] text-green-500 font-bold uppercase tracking-widest">Live Data</p>
+      </div>
+    </div>
+  </div>
+  <nav class="flex-1 space-y-1 px-3">
+    <div class="bg-primary/10 text-primary rounded-xl px-5 py-3 flex items-center gap-3 cursor-pointer border border-primary/20">
+      <span class="material-symbols-outlined text-lg">dashboard</span>
+      <span class="text-sm font-bold">Overview</span>
+    </div>
+    <div class="text-on-surface-variant px-5 py-3 flex items-center gap-3 hover:bg-white/5 rounded-xl cursor-pointer">
+      <span class="material-symbols-outlined text-lg">notifications_active</span>
+      <span class="text-sm font-medium">Live Alerts</span>
+    </div>
+    <div class="text-on-surface-variant px-5 py-3 flex items-center gap-3 hover:bg-white/5 rounded-xl cursor-pointer">
+      <span class="material-symbols-outlined text-lg">payments</span>
+      <span class="text-sm font-medium">Price Matrix</span>
+    </div>
+    <div class="text-on-surface-variant px-5 py-3 flex items-center gap-3 hover:bg-white/5 rounded-xl cursor-pointer">
+      <span class="material-symbols-outlined text-lg">analytics</span>
+      <span class="text-sm font-medium">Competitor Intel</span>
+    </div>
+  </nav>
+</aside>
+
+<!-- Main -->
+<main class="flex-1 overflow-y-auto p-8 max-w-[1920px] mx-auto w-full custom-scrollbar" id="main">
+
+  <!-- KPI Stats -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 mb-8" id="stats-grid">
+    <div class="glass-card p-5 rounded-xl border-l-2 border-primary"><p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Products Tracked</p><div class="skeleton h-9 rounded w-20"></div></div>
+    <div class="glass-card p-5 rounded-xl"><p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Last Scan</p><div class="skeleton h-9 rounded w-20"></div></div>
+    <div class="glass-card p-5 rounded-xl"><p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Alerts (7D)</p><div class="skeleton h-9 rounded w-20"></div></div>
+    <div class="glass-card p-5 rounded-xl"><p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">High Severity</p><div class="skeleton h-9 rounded w-20"></div></div>
+    <div class="glass-card p-5 rounded-xl"><p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Avg Price Index</p><div class="skeleton h-9 rounded w-20"></div></div>
+  </div>
+
+  <!-- Alerts + Pricing Table -->
+  <div class="grid grid-cols-1 xl:grid-cols-5 gap-6 mb-8">
+    <!-- Alerts -->
+    <div class="xl:col-span-2 glass-card rounded-2xl flex flex-col h-[460px] overflow-hidden">
+      <div class="p-5 border-b border-white/5 flex justify-between items-center bg-white/[0.03]">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-lg" style="font-variation-settings:'FILL' 1">bolt</span>
+          </div>
+          <h3 class="text-sm font-black tracking-tight uppercase">Live Intelligence Feed</h3>
+        </div>
+        <span class="text-[10px] bg-primary/10 text-primary border border-primary/30 px-2 py-1 rounded-full font-bold uppercase tracking-wider" id="alert-status">Loading...</span>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-3 custom-scrollbar" id="alerts-container">
+        <div class="skeleton h-16 rounded-xl"></div>
+        <div class="skeleton h-16 rounded-xl"></div>
+        <div class="skeleton h-16 rounded-xl"></div>
+      </div>
+    </div>
+
+    <!-- Pricing Table -->
+    <div class="xl:col-span-3 glass-card rounded-2xl flex flex-col h-[460px] overflow-hidden">
+      <div class="p-5 border-b border-white/5 bg-white/[0.03]">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-lg">list_alt</span>
+          </div>
+          <h3 class="text-sm font-black tracking-tight uppercase">Competitor Pricing & Data</h3>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto custom-scrollbar">
+        <table class="w-full text-left border-collapse min-w-[700px]">
+          <thead class="sticky top-0 z-10">
+            <tr class="text-[10px] uppercase tracking-[0.15em] text-on-surface-variant bg-surface-container-low">
+              <th class="px-5 py-3 font-bold">Brand</th>
+              <th class="px-5 py-3 font-bold">Product</th>
+              <th class="px-5 py-3 font-bold">Category</th>
+              <th class="px-5 py-3 font-bold">Price</th>
+              <th class="px-5 py-3 font-bold">Protein</th>
+              <th class="px-5 py-3 font-bold text-center">Rating</th>
+              <th class="px-5 py-3 font-bold text-center">Confidence</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5" id="pricing-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Price Chart -->
+  <div class="glass-card rounded-2xl p-8 mb-8">
+    <div class="flex items-center gap-4 mb-6">
+      <div class="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary text-xl">bar_chart</span>
+      </div>
+      <div>
+        <h3 class="text-lg font-black tracking-tight uppercase">Price Comparison: Whey Protein</h3>
+        <p class="text-xs text-on-surface-variant mt-0.5">Current selling price vs MRP</p>
+      </div>
+    </div>
+    <div class="h-[380px]"><canvas id="priceChart"></canvas></div>
+  </div>
+
+  <!-- Category Breakdown -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-12" id="categories-grid"></div>
+
+</main>
+</div>
+
+<!-- Footer -->
+<footer class="w-full py-8 bg-[#0a0a0f] border-t border-white/5">
+<div class="flex flex-col items-center gap-4">
+  <p class="font-mono text-[12px] uppercase tracking-[0.3em] text-on-surface-variant">ASK Labs</p>
+</div>
+</footer>
+
+<script>
+const BRAND_COLORS = {
+  'MuscleBlaze': '#ffcc00',
+  'Optimum Nutrition': '#ff4444',
+  'Nakpro': '#4488ff',
+  'AS-IT-IS': '#aa66ff',
+  'GNC': '#a29bfe',
+  'HealthKart': '#00dd88',
+  'MyProtein': '#4cd7f6',
+  'Nutrabay': '#00dd88',
+};
+
+let priceChartInstance = null;
+
+// Clock
+setInterval(() => {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString([], { hour12: false }) + ' | ' + now.toLocaleDateString('en-IN');
+}, 1000);
+
+async function loadDashboard() {
+  await Promise.all([loadStats(), loadAlerts(), loadScans(), loadCategories()]);
+}
+
+async function loadStats() {
+  try {
+    const stats = await fetch('/api/stats').then(r => r.json());
+    const grid = document.getElementById('stats-grid');
+    grid.innerHTML = `
+      <div class="glass-card p-5 rounded-xl border-l-2 border-primary fade-in">
+        <p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Products Tracked</p>
+        <div class="flex items-baseline gap-2">
+          <span class="text-3xl font-black numeric-data">${stats.totalProducts}</span>
+          <span class="text-xs text-primary font-bold">${stats.productsScanned} scanned</span>
+        </div>
+      </div>
+      <div class="glass-card p-5 rounded-xl fade-in">
+        <p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Last Scan</p>
+        <div class="flex items-baseline gap-2">
+          <span class="text-3xl font-black numeric-data">${stats.lastScanMinAgo ?? '—'}</span>
+          <span class="text-xs text-on-surface-variant font-medium">MIN AGO</span>
+        </div>
+      </div>
+      <div class="glass-card p-5 rounded-xl fade-in">
+        <p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Alerts (7D)</p>
+        <div class="flex items-baseline gap-2">
+          <span class="text-3xl font-black numeric-data">${stats.alertCount7d}</span>
+          <span class="material-symbols-outlined text-amber-500 text-lg">warning</span>
+        </div>
+      </div>
+      <div class="glass-card p-5 rounded-xl ${stats.highSeverityAlerts > 0 ? 'border-l-2 border-error/50' : ''} fade-in">
+        <p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">High Severity</p>
+        <div class="flex items-baseline gap-2">
+          <span class="text-3xl font-black ${stats.highSeverityAlerts > 0 ? 'text-error' : ''} numeric-data">${stats.highSeverityAlerts}</span>
+          ${stats.highSeverityAlerts > 0 ? '<span class="material-symbols-outlined text-error text-lg">dangerous</span>' : ''}
+        </div>
+      </div>
+      <div class="glass-card p-5 rounded-xl fade-in">
+        <p class="text-[11px] uppercase tracking-[0.15em] text-on-surface-variant font-bold mb-2">Avg Price Index</p>
+        <div class="flex items-baseline gap-2">
+          <span class="text-3xl font-black numeric-data">\u20B9${stats.avgPrice.toLocaleString()}</span>
+        </div>
+      </div>
+    `;
+  } catch (err) { console.error('Stats error:', err); }
+}
+
+async function loadAlerts() {
+  try {
+    const alerts = await fetch('/api/alerts?days=7').then(r => r.json());
+    const container = document.getElementById('alerts-container');
+    const status = document.getElementById('alert-status');
+
+    if (alerts.length === 0) {
+      container.innerHTML = '<div class="flex flex-col items-center justify-center h-full text-on-surface-variant"><span class="material-symbols-outlined text-4xl mb-3 text-green-500">check_circle</span><p class="text-sm font-bold">All Clear</p><p class="text-xs mt-1 opacity-60">No alerts in the last 7 days</p></div>';
+      status.textContent = 'All Clear';
+      return;
+    }
+
+    status.textContent = `${alerts.length} Active`;
+
+    const severityConfig = {
+      high: { color: 'text-error', bg: 'bg-error/10', border: 'border-error/30', icon: 'priority_high' },
+      medium: { color: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/30', icon: 'warning' },
+      low: { color: 'text-primary', bg: 'bg-primary/10', border: 'border-primary/30', icon: 'info' },
+    };
+
+    container.innerHTML = alerts.map(alert => {
+      const cfg = severityConfig[alert.severity] || severityConfig.low;
+      const brand = alert.competitors?.competitor_name || 'Unknown';
+      const product = alert.competitors?.product_name || '';
+      let detail = '';
+      if (alert.alert_type.includes('price')) {
+        const arrow = alert.alert_type === 'price_drop' ? '\u2193' : '\u2191';
+        detail = `\u20B9${alert.old_value} \u2192 \u20B9${alert.new_value} (${alert.change_percentage > 0 ? '+' : ''}${alert.change_percentage}%) ${arrow}`;
+      } else if (alert.alert_type === 'new_claim') {
+        detail = `New claim: ${alert.new_value}`;
+      } else if (alert.alert_type === 'formulation_change') {
+        detail = `${alert.field_changed}: ${alert.old_value} \u2192 ${alert.new_value}`;
+      } else {
+        detail = `${alert.field_changed}: ${alert.old_value || '\u2014'} \u2192 ${alert.new_value || '\u2014'}`;
+      }
+
+      return `<div class="flex gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all cursor-pointer fade-in">
+        <div class="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${cfg.bg} ${cfg.color} border ${cfg.border}">
+          <span class="material-symbols-outlined text-lg">${cfg.icon}</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex justify-between items-start mb-1">
+            <h4 class="text-[11px] font-bold text-on-surface uppercase tracking-wide truncate">${brand} / ${product}</h4>
+            <span class="text-[10px] ${cfg.color} font-bold uppercase ml-2 whitespace-nowrap">${alert.severity}</span>
+          </div>
+          <p class="text-[11px] text-on-surface-variant/80 font-medium">${detail}</p>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (err) { console.error('Alerts error:', err); }
+}
+
+async function loadScans() {
+  try {
+    const scans = await fetch('/api/scans').then(r => r.json());
+    const tbody = document.getElementById('pricing-table');
+
+    // Deduplicate to latest per product
+    const seen = new Set();
+    const unique = [];
+    for (const s of scans) {
+      if (!seen.has(s.product_id) && s.price_selling) { seen.add(s.product_id); unique.push(s); }
+    }
+
+    tbody.innerHTML = unique.map(scan => {
+      const brand = scan.competitors?.competitor_name || 'Unknown';
+      const product = scan.competitors?.product_name || '';
+      const category = scan.competitors?.category || '';
+      const color = BRAND_COLORS[brand] || '#888';
+      const confColor = scan.extraction_confidence === 'high' ? 'bg-green-500' : scan.extraction_confidence === 'medium' ? 'bg-amber-500' : 'bg-error';
+
+      return `<tr class="hover:bg-white/[0.02] transition-colors">
+        <td class="px-5 py-4"><div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full" style="background:${color}"></div><span class="text-xs font-bold text-on-surface-variant uppercase tracking-wide">${brand}</span></div></td>
+        <td class="px-5 py-4"><p class="text-xs font-bold text-on-surface">${product}</p></td>
+        <td class="px-5 py-4"><span class="text-[10px] font-bold px-2 py-1 rounded bg-white/5 border border-white/10 uppercase tracking-widest text-on-surface-variant">${category.replace('_', ' ')}</span></td>
+        <td class="px-5 py-4"><div class="flex items-center gap-2"><p class="text-sm numeric-data font-black">\u20B9${scan.price_selling?.toLocaleString() || '\u2014'}</p>${scan.price_mrp ? `<p class="text-[10px] text-on-surface-variant font-mono line-through opacity-40">\u20B9${scan.price_mrp.toLocaleString()}</p>` : ''}</div></td>
+        <td class="px-5 py-4"><span class="text-xs font-mono font-bold text-on-surface-variant">${scan.protein_per_serving || '\u2014'}</span></td>
+        <td class="px-5 py-4 text-center"><div class="flex items-center justify-center gap-1"><span class="material-symbols-outlined text-sm text-on-surface-variant" style="font-variation-settings:'FILL' 1">star</span><span class="text-xs font-black numeric-data">${scan.rating || '\u2014'}</span></div></td>
+        <td class="px-5 py-4"><div class="flex items-center justify-center gap-1.5"><div class="w-1.5 h-1.5 rounded-full ${confColor}"></div><span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">${scan.extraction_confidence || '\u2014'}</span></div></td>
+      </tr>`;
+    }).join('');
+
+    // Render chart with whey protein data
+    renderChart(unique.filter(s => s.competitors?.category === 'whey_protein'));
+  } catch (err) { console.error('Scans error:', err); }
+}
+
+function renderChart(wheyScans) {
+  const canvas = document.getElementById('priceChart');
+  if (!canvas || wheyScans.length === 0) return;
+  if (priceChartInstance) priceChartInstance.destroy();
+
+  const ctx = canvas.getContext('2d');
+  const avgPrice = Math.round(wheyScans.reduce((s, p) => s + p.price_selling, 0) / wheyScans.length);
+
+  const labels = wheyScans.map(s => s.competitors?.product_name || s.product_id);
+  const prices = wheyScans.map(s => s.price_selling);
+  const colors = prices.map(p => p <= avgPrice ? 'rgba(6,182,212,0.85)' : 'rgba(251,191,36,0.7)');
+
+  priceChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Selling Price',
+        data: prices,
+        backgroundColor: colors,
+        borderRadius: 6,
+        barThickness: 28,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 1500, easing: 'easeOutQuart' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0a0a0f',
+          titleFont: { family: 'Inter', weight: 'bold', size: 12 },
+          bodyFont: { family: 'JetBrains Mono', size: 12 },
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          padding: 12,
+          displayColors: false,
+          callbacks: { label: ctx => '\u20B9' + ctx.parsed.x.toLocaleString() }
+        },
+        annotation: {
+          annotations: {
+            avgLine: {
+              type: 'line',
+              xMin: avgPrice, xMax: avgPrice,
+              borderColor: 'rgba(76,215,246,0.4)',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              label: { display: true, content: 'Avg: \u20B9' + avgPrice, position: 'start', backgroundColor: 'rgba(10,10,15,0.9)', color: '#4cd7f6', font: { family: 'JetBrains Mono', size: 10 } }
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.03)' },
+          ticks: { color: 'rgba(188,201,205,0.6)', font: { family: 'JetBrains Mono', size: 10 }, callback: v => '\u20B9' + v }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { color: '#e4e1e9', font: { family: 'Inter', weight: '700', size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+async function loadCategories() {
+  try {
+    const categories = await fetch('/api/categories').then(r => r.json());
+    const grid = document.getElementById('categories-grid');
+    const catLabels = { whey_protein: 'Whey Protein', creatine: 'Creatine', pre_workout: 'Pre Workout', multivitamin: 'Multivitamin' };
+
+    grid.innerHTML = categories.map(cat => `
+      <div class="glass-card p-6 rounded-2xl border border-white/5 flex flex-col justify-between fade-in">
+        <div>
+          <h4 class="text-[11px] uppercase tracking-[0.2em] text-primary font-black mb-4">${catLabels[cat.category] || cat.category}</h4>
+          <div class="flex justify-between items-baseline mb-2">
+            <p class="text-2xl font-black numeric-data">${cat.skuCount} <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest ml-1">SKUs</span></p>
+            <p class="text-xs text-primary font-mono font-bold">\u20B9${cat.avgPrice} AVG</p>
+          </div>
+        </div>
+        <div class="mt-4 pt-4 border-t border-white/5 flex justify-between items-center">
+          <div>
+            <div class="flex items-center gap-1.5 text-amber-500 mb-1">
+              <span class="material-symbols-outlined text-sm" style="font-variation-settings:'FILL' 1">star</span>
+              <span class="text-sm font-black numeric-data">${cat.avgRating}</span>
+            </div>
+            <p class="text-[10px] text-on-surface-variant font-bold uppercase tracking-widest">Avg Rating</p>
+          </div>
+          <span class="material-symbols-outlined text-white/10">chevron_right</span>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) { console.error('Categories error:', err); }
+}
+
+// Initial load
+loadDashboard();
+</script>
+</body>
+</html>

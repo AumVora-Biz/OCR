@@ -1,0 +1,4 @@
+node_modules/
+.env
+dashboard_screenshot.png
+dashboard_full.html
